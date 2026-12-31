@@ -5,9 +5,9 @@ const GOALS = ['quran', 'family', 'sleep', 'work'];
  * The progress numbers and the blocked apps must stay on the phone: Apple's rules for Family Controls forbid sharing usage data.
  */
 export function cleanProfile(body) {
-  const { openMinutes, lockMinutes, verseOn, goal, goalConsent } = body ?? {};
-  const right = [10, 20, 30].includes(openMinutes) && [30, 60, 120].includes(lockMinutes) && typeof verseOn === 'boolean'
+  const { openMinutes, lockMinutes, goal, goalConsent } = body ?? {};
+  const right = [10, 20, 30].includes(openMinutes) && [30, 60, 120].includes(lockMinutes)
     // The goal can show someone's religion, so it is only accepted together with their yes.
     && (goal === undefined || (GOALS.includes(goal) && goalConsent === true));
-  return right ? { openMinutes, lockMinutes, verseOn, ...(goal && { goal }) } : null;
+  return right ? { openMinutes, lockMinutes, ...(goal && { goal }) } : null;
 }
