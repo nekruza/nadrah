@@ -2,15 +2,22 @@
   "name": "nadrah-website",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" },
-  "scripts": { "build": "for f in api/*.js server/*.js; do node --check $f || exit 1; done",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "for f in api/*.js server/*.js; do node --check $f || exit 1; done",
     "start": "node --env-file=.env.local server/local.js",
     "db:setup": "node --env-file=.env.local server/setup-db.js",
     "test": "node --test test/*.test.js",
-    "test:neon": "node --env-file=.env.local test/neon.js" },
+    "test:neon": "node --env-file=.env.local test/neon.js"
+  },
   "dependencies": {
+    "@apple/app-store-server-library": "^4.0.0",
     "@neondatabase/serverless": "^1.2.2",
     "jose": "^6.3.1"
   },
-  "devDependencies": { "@electric-sql/pglite": "^0.6.4" }
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
 }
