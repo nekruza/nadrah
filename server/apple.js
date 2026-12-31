@@ -17,8 +17,14 @@ export async function personFrom(identityToken, keys = appleKeys) {
   return payload.sub;
 }
 
+/** The key works in Vercel with or without its first and last lines ("BEGIN" and "END"). */
+export function wholeKey(text) {
+  const middle = text.replaceAll('\\n', '').replace(/-----[A-Z ]+-----/g, '').replace(/\s/g, '');
+  return `-----BEGIN PRIVATE KEY-----\n${middle}\n-----END PRIVATE KEY-----`;
+}
+
 async function clientSecret() {
-  const key = await importPKCS8(process.env.APPLE_PRIVATE_KEY.replaceAll('\\n', '\n').trim(), 'ES256');
+  const key = await importPKCS8(wholeKey(process.env.APPLE_PRIVATE_KEY), 'ES256');
   return new SignJWT()
     .setProtectedHeader({ alg: 'ES256', kid: KEY_ID })
     .setIssuer(TEAM_ID)

@@ -2,7 +2,8 @@ import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { createLocalJWKSet, exportJWK, exportPKCS8, generateKeyPair, importPKCS8, SignJWT } from 'jose';
+import { wholeKey } from '../server/apple.js';
 import { handlers } from '../server/handlers.js';
 
 const db = new PGlite();
@@ -65,4 +66,12 @@ test('a broken database gives 503, not success', async () => {
   const h = make({ sql: async () => { throw new Error('down'); } });
   assert.equal((await h.signIn(post({ identityToken: await token() }))).status, 503);
   assert.equal((await h.remove(post({ identityToken: await token(), authorizationCode: 'c' }))).status, 503);
+});
+
+test('the Apple key is read however it was pasted', async () => {
+  const whole = await exportPKCS8((await generateKeyPair('ES256', { extractable: true })).privateKey);
+  const middle = whole.trim().split('\n').slice(1, -1).join('\n');
+  for (const text of [whole, middle, ` ${middle}\r\n`, whole.replaceAll('\n', '\\n'), whole.replaceAll('\n', ' ')]) {
+    assert.ok(await importPKCS8(wholeKey(text), 'ES256'));
+  }
 });
