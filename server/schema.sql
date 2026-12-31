@@ -14,16 +14,14 @@ create table if not exists sessions (
 );
 create index if not exists sessions_apple_id on sessions (apple_id);
 
--- A copy of what the phone keeps: the settings. Never usage numbers or which apps are blocked.
--- The goal is only here if the person said yes to saving it; goal_consent_at is when they did.
+-- A copy of what the phone keeps: the settings. Never the goal, usage numbers or which apps are blocked.
 create table if not exists profiles (
   apple_id text primary key references accounts on delete cascade,
   data jsonb not null,
-  goal text,
-  goal_consent_at timestamptz,
-  saved_at timestamptz not null default now(),
-  check ((goal is null) = (goal_consent_at is null))
+  saved_at timestamptz not null default now()
 );
+-- The goal was saved here for a few hours. Now it stays on the phone.
+alter table profiles drop column if exists goal, drop column if exists goal_consent_at;
 
 -- One row for each tip that Apple's signature proves.
 create table if not exists tips (

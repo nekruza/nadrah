@@ -20,19 +20,17 @@ export async function personWith(secretHash, sql = connect()) {
   return rows[0]?.apple_id;
 }
 
-/** Replaces the whole profile. Without a goal, any goal saved before is removed. */
-export async function saveProfile(person, { goal = null, ...data }, sql = connect()) {
-  await sql`insert into profiles (apple_id, data, goal, goal_consent_at)
-    values (${person}, ${JSON.stringify(data)}::jsonb, ${goal}::text, case when ${goal}::text is not null then now() end)
-    on conflict (apple_id) do update set data = excluded.data, goal = excluded.goal, saved_at = now(),
-      goal_consent_at = case when excluded.goal is not null then coalesce(profiles.goal_consent_at, now()) end`;
+/** Replaces the whole profile. */
+export async function saveProfile(person, data, sql = connect()) {
+  await sql`insert into profiles (apple_id, data) values (${person}, ${JSON.stringify(data)}::jsonb)
+    on conflict (apple_id) do update set data = excluded.data, saved_at = now()`;
 }
 
 export async function readProfile(person, sql = connect()) {
-  const [profile] = await sql`select data, goal, saved_at from profiles where apple_id = ${person}`;
+  const [profile] = await sql`select data, saved_at from profiles where apple_id = ${person}`;
   const tips = await sql`select product_id, purchased_at from tips where apple_id = ${person} order by purchased_at`;
   return {
-    profile: profile ? { ...profile.data, ...(profile.goal && { goal: profile.goal }), savedAt: new Date(profile.saved_at).getTime() } : null,
+    profile: profile ? { ...profile.data, savedAt: new Date(profile.saved_at).getTime() } : null,
     tips: tips.map((tip) => ({ productId: tip.product_id, purchasedAt: new Date(tip.purchased_at).getTime() })),
   };
 }

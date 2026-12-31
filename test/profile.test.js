@@ -39,15 +39,12 @@ test('a profile comes back as it was saved, only to its own person', async () =>
   assert.equal(await read('b'), null);
 });
 
-test('the goal needs a yes, and goes away when it is left out', async () => {
-  assert.equal((await call(h.saveProfile, 'a', { ...profile, goal: 'quran' }))[0], 400);
-  assert.equal((await call(h.saveProfile, 'a', { ...profile, goal: 'quran', goalConsent: true }))[0], 200);
-  assert.deepEqual(await read(), { ...profile, goal: 'quran' });
-  const first = (await db.query('select goal_consent_at from profiles')).rows[0].goal_consent_at;
-  await call(h.saveProfile, 'a', { ...profile, goal: 'family', goalConsent: true });
-  assert.deepEqual((await db.query('select goal_consent_at from profiles')).rows[0].goal_consent_at, first);
-  await call(h.saveProfile, 'a', profile);
-  assert.deepEqual((await db.query('select goal, goal_consent_at from profiles')).rows, [{ goal: null, goal_consent_at: null }]);
+test('a goal from an older app is ignored, not saved', async () => {
+  for (const extra of [{ goal: 'quran', goalConsent: true }, { goal: 'quran' }, { goalConsent: false }]) {
+    assert.deepEqual(await call(h.saveProfile, 'a', { ...profile, ...extra }), [200, { ok: true }]);
+    assert.deepEqual(await read(), profile);
+    assert.ok(!/goal|quran/.test(JSON.stringify((await db.query('select * from profiles')).rows)));
+  }
 });
 
 test('usage numbers and app codes are never saved', async () => {
@@ -57,7 +54,7 @@ test('usage numbers and app codes are never saved', async () => {
 
 test('wrong values are refused', async () => {
   const bad = [null, [], 'not json', { ...profile, openMinutes: 5 }, { ...profile, lockMinutes: '60' },
-    { ...profile, goal: 'other', goalConsent: true }, { ...profile, extra: 'x'.repeat(30000) }];
+    { ...profile, extra: 'x'.repeat(30000) }];
   for (const body of bad) assert.equal((await call(h.saveProfile, 'a', body))[0], 400, JSON.stringify(body)?.slice(0, 80));
 });
 
@@ -77,7 +74,7 @@ test('a tip is saved once and belongs to the first account', async () => {
 });
 
 test('deleting the account deletes the profile and the tips', async () => {
-  await call(h.saveProfile, 'a', { ...profile, goal: 'quran', goalConsent: true });
+  await call(h.saveProfile, 'a', profile);
   await call(h.addTip, 'a', { signedTransaction: 'good' });
   await call(h.saveProfile, 'b', profile);
   await deleteAccount(hash('a'), sql);
