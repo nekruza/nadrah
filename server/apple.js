@@ -3,8 +3,9 @@ import { createRemoteJWKSet, decodeJwt, importPKCS8, jwtVerify, SignJWT } from '
 const APPLE = 'https://appleid.apple.com';
 // An iPhone app signs in with its bundle ID, so no Services ID is needed.
 export const APP_ID = 'app.nadrah.ios';
-// Not a secret: Apple puts it inside every app.
+// These two only name the team and the key. The secret key itself is in Vercel's settings.
 const TEAM_ID = 'VUKPT4976J';
+const KEY_ID = '2X4X7M92UQ';
 
 const appleKeys = createRemoteJWKSet(new URL(`${APPLE}/auth/keys`));
 
@@ -29,7 +30,7 @@ export async function readNotice(payload, keys = appleKeys) {
 async function clientSecret() {
   const key = await importPKCS8(process.env.APPLE_PRIVATE_KEY.replaceAll('\\n', '\n').trim(), 'ES256');
   return new SignJWT()
-    .setProtectedHeader({ alg: 'ES256', kid: process.env.APPLE_KEY_ID.trim() })
+    .setProtectedHeader({ alg: 'ES256', kid: KEY_ID })
     .setIssuer(TEAM_ID)
     .setSubject(APP_ID)
     .setAudience(APPLE)

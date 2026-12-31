@@ -3,6 +3,9 @@ import * as accounts from './accounts.js';
 
 const answer = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
+// Only the short message: the whole error could hold a person's Apple code.
+const log = (error) => console.error(error?.message);
+
 const badToken = (error) => error?.code?.startsWith('ERR_J') && error.code !== 'ERR_JWKS_TIMEOUT';
 
 async function run(work) {
@@ -10,7 +13,7 @@ async function run(work) {
     return await work();
   } catch (error) {
     if (badToken(error)) return answer(401, { error: 'not_signed_in' });
-    console.error(error);
+    log(error);
     return answer(503, { error: 'try_again' });
   }
 }
@@ -40,7 +43,7 @@ export function handlers({ keys, sql, unlink = apple.unlink } = {}) {
       try {
         await unlink(body.authorizationCode, person);
       } catch (error) {
-        console.error(error);
+        log(error);
         unlinked = false;
       }
       return answer(200, { ok: true, unlinked });
