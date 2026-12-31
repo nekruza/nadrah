@@ -5,7 +5,7 @@ const APPLE = 'https://appleid.apple.com';
 export const APP_ID = 'app.nadrah.ios';
 // These two only name the team and the key. The secret key itself is in Vercel's settings.
 const TEAM_ID = 'VUKPT4976J';
-const KEY_ID = '2X4X7M92UQ';
+const KEY_ID = 'PK876T4D4K';
 
 const appleKeys = createRemoteJWKSet(new URL(`${APPLE}/auth/keys`));
 

@@ -1,1 +1,6 @@
-{ "buildCommand": "", "outputDirectory": ".", "regions": ["lhr1"] }
+{
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "regions": ["lhr1"],
+  "git": { "deploymentEnabled": { "main": true, "**": false } }
+}
