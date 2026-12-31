@@ -22,7 +22,7 @@ const call = async (work, secret, body) => {
   const r = await work(new Request('https://x.test', { method: body === undefined ? 'GET' : 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }));
   return [r.status, await r.json()];
 };
-const profile = { openMinutes: 20, lockMinutes: 60, verseOn: true };
+const profile = { openMinutes: 20, lockMinutes: 60 };
 const read = async (secret = 'a') => { const p = (await call(h.readProfile, secret))[1].profile; delete p?.savedAt; return p; };
 
 before(() => db.exec(readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8')));
@@ -56,7 +56,7 @@ test('usage numbers and app codes are never saved', async () => {
 });
 
 test('wrong values are refused', async () => {
-  const bad = [null, [], 'not json', { ...profile, openMinutes: 5 }, { ...profile, lockMinutes: '60' }, { ...profile, verseOn: 1 },
+  const bad = [null, [], 'not json', { ...profile, openMinutes: 5 }, { ...profile, lockMinutes: '60' },
     { ...profile, goal: 'other', goalConsent: true }, { ...profile, extra: 'x'.repeat(30000) }];
   for (const body of bad) assert.equal((await call(h.saveProfile, 'a', body))[0], 400, JSON.stringify(body)?.slice(0, 80));
 });
