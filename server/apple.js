@@ -9,22 +9,12 @@ const KEY_ID = 'PK876T4D4K';
 
 const appleKeys = createRemoteJWKSet(new URL(`${APPLE}/auth/keys`));
 
-/** Checks that Apple made this token for Nadrah, and returns what it says. Throws if not. */
-async function readToken(token, keys, options) {
-  const { payload } = await jwtVerify(token, keys, { issuer: APPLE, audience: APP_ID, algorithms: ['RS256'], ...options });
-  return payload;
-}
-
-/** Returns Apple's code for the person who has just signed in. */
+/** Checks that Apple made this token for Nadrah just now, and returns Apple's code for the person. Throws if not. */
 export async function personFrom(identityToken, keys = appleKeys) {
-  const { sub } = await readToken(identityToken, keys, { maxTokenAge: '10m', clockTolerance: 30, requiredClaims: ['sub', 'exp'] });
-  return sub;
-}
-
-/** Reads a message that Apple's servers send when someone stops using Apple sign-in for Nadrah. */
-export async function readNotice(payload, keys = appleKeys) {
-  const { events } = await readToken(payload, keys);
-  return typeof events === 'string' ? JSON.parse(events) : events;
+  const { payload } = await jwtVerify(identityToken, keys, {
+    issuer: APPLE, audience: APP_ID, algorithms: ['RS256'], maxTokenAge: '10m', clockTolerance: 30, requiredClaims: ['sub', 'exp'],
+  });
+  return payload.sub;
 }
 
 async function clientSecret() {

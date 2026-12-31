@@ -1,9 +1,8 @@
-// Runs the two server addresses on this computer, for testing only. Vercel runs the files in api/ by itself.
+// Runs the server address on this computer, for testing only. Vercel runs the files in api/ by itself.
 import { createServer } from 'node:http';
 import * as account from '../api/account.js';
-import * as notice from '../api/apple-notice.js';
 
-const routes = { '/api/account': account, '/api/apple-notice': notice };
+const routes = { '/api/account': account };
 
 createServer(async (req, res) => {
   const chunks = [];

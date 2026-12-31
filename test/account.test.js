@@ -66,16 +66,3 @@ test('a broken database gives 503, not success', async () => {
   assert.equal((await h.signIn(post({ identityToken: await token() }))).status, 503);
   assert.equal((await h.remove(post({ identityToken: await token(), authorizationCode: 'c' }))).status, 503);
 });
-
-test("Apple's message deletes the account, but not one made later", async () => {
-  const send = async (type, event_time) =>
-    (await make().notice(post({ payload: await token({ events: JSON.stringify({ type, sub: 'person-1', event_time }) }) }))).status;
-  await make().signIn(post({ identityToken: await token() }));
-  assert.equal(await send('email-disabled', Date.now() + 1000), 200);
-  assert.equal(await send('consent-revoked', Date.now() - 60000), 200);
-  assert.equal((await people()).length, 1);
-  assert.equal(await send('account-delete', Math.floor(Date.now() / 1000) - 60), 200);
-  assert.equal((await people()).length, 1);
-  assert.equal(await send('consent-revoked', Date.now() + 1000), 200);
-  assert.equal((await people()).length, 0);
-});

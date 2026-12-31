@@ -48,17 +48,5 @@ export function handlers({ keys, sql, unlink = apple.unlink } = {}) {
       }
       return answer(200, { ok: true, unlinked });
     }),
-
-    notice: (request) => run(async () => {
-      const { payload } = (await request.json().catch(() => null)) ?? {};
-      if (typeof payload !== 'string') return answer(400, { error: 'bad_request' });
-      const event = await apple.readNotice(payload, keys);
-      if (['consent-revoked', 'account-delete', 'account-deleted'].includes(event?.type)) {
-        // Apple's guide shows this time in seconds, but real messages have been seen with milliseconds.
-        const time = Number(event.event_time);
-        await accounts.deleteAccountMadeBefore(event.sub, new Date(time < 1e11 ? time * 1000 : time), sql);
-      }
-      return answer(200, { ok: true });
-    }),
   };
 }
