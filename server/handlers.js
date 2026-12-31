@@ -1,5 +1,6 @@
 import * as apple from './apple.js';
 import * as accounts from './accounts.js';
+import { cleanFeedback } from './feedback.js';
 import { cleanProfile } from './profile.js';
 import { decrypt, encrypt, hash, newSecret } from './secrets.js';
 import { readTip as readAppleTip } from './tips.js';
@@ -75,6 +76,12 @@ export function handlers({ keys, sql, tokenFor = apple.tokenFor, unlink = apple.
       const tip = typeof body?.signedTransaction === 'string' ? await readTip(body.signedTransaction) : null;
       if (!tip) return answer(400, { error: 'not_a_tip' });
       return await accounts.saveTip(person, tip, sql) ? answer(200, { ok: true }) : answer(409, { error: 'other_account' });
+    }),
+
+    addFeedback: signedIn(async (person, body) => {
+      const feedback = cleanFeedback(body);
+      if (!feedback) return answer(400, { error: 'bad_request' });
+      return await accounts.saveFeedback(person, feedback, sql) ? answer(200, { ok: true }) : answer(429, { error: 'too_many' });
     }),
   };
 }

@@ -43,3 +43,13 @@ export async function saveTip(person, tip, sql = connect()) {
   const rows = await sql`select 1 from tips where transaction_id = ${tip.transactionId} and apple_id = ${person}`;
   return rows.length === 1;
 }
+
+/** Saves a message once, however often the phone sends it. Returns false if this person sent 10 others in the last 24 hours. */
+export async function saveFeedback(person, { id, message, appVersion, iosVersion }, sql = connect()) {
+  await sql`insert into feedback (apple_id, id, message, app_version, ios_version)
+    select ${person}::text, ${id}::uuid, ${message}::text, ${appVersion}::text, ${iosVersion}::text
+    where (select count(*) from feedback where apple_id = ${person} and created_at > now() - interval '24 hours') < 10
+    on conflict do nothing`;
+  const rows = await sql`select 1 from feedback where apple_id = ${person} and id = ${id}::uuid`;
+  return rows.length === 1;
+}

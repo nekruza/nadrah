@@ -32,3 +32,14 @@ create table if not exists tips (
   environment text not null
 );
 create index if not exists tips_apple_id on tips (apple_id);
+
+-- One row for each message that someone sends from the app. The phone makes the id, so a repeated send is saved once.
+create table if not exists feedback (
+  created_at timestamptz not null default now(),
+  message text not null,
+  app_version text,
+  ios_version text,
+  apple_id text not null references accounts on delete cascade,
+  id uuid not null,
+  primary key (apple_id, id)
+);

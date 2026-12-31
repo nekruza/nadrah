@@ -1,10 +1,11 @@
 // Runs the server addresses on this computer, for testing only. Vercel runs the files in api/ by itself.
 import { createServer } from 'node:http';
 import * as account from '../api/account.js';
+import * as feedback from '../api/feedback.js';
 import * as profile from '../api/profile.js';
 import * as tips from '../api/tips.js';
 
-const routes = { '/api/account': account, '/api/profile': profile, '/api/tips': tips };
+const routes = { '/api/account': account, '/api/profile': profile, '/api/tips': tips, '/api/feedback': feedback };
 
 createServer(async (req, res) => {
   const chunks = [];
