@@ -18,10 +18,9 @@ export async function personFrom(identityToken, keys = appleKeys) {
 }
 
 /** The key works in Vercel with or without its first and last lines ("BEGIN" and "END"). */
-export function wholeKey(text) {
-  const middle = text.replaceAll('\\n', '').replace(/-----[A-Z ]+-----/g, '').replace(/\s/g, '');
-  return `-----BEGIN PRIVATE KEY-----\n${middle}\n-----END PRIVATE KEY-----`;
-}
+export const keyText = (text) => text.replaceAll('\\n', '').replace(/-----[A-Z ]+-----/g, '').replace(/\s/g, '');
+
+export const wholeKey = (text) => `-----BEGIN PRIVATE KEY-----\n${keyText(text)}\n-----END PRIVATE KEY-----`;
 
 async function clientSecret() {
   const key = await importPKCS8(wholeKey(process.env.APPLE_PRIVATE_KEY), 'ES256');
@@ -45,10 +44,15 @@ async function askApple(path, fields) {
   return answer;
 }
 
-/** Ends the link between this person's Apple account and Nadrah. */
-export async function unlink(authorizationCode, person) {
+/** Changes the one-time code from the app into the token that can end the link later. */
+export async function tokenFor(authorizationCode, person) {
   const tokens = await (await askApple('/auth/token', { grant_type: 'authorization_code', code: authorizationCode })).json();
-  // This token comes straight from Apple over HTTPS, so its signature needs no second check.
+  // This answer comes straight from Apple over HTTPS, so its signature needs no second check.
   if (decodeJwt(tokens.id_token).sub !== person) throw new Error('The code belongs to another person');
-  await askApple('/auth/revoke', { token: tokens.refresh_token, token_type_hint: 'refresh_token' });
+  return tokens.refresh_token;
+}
+
+/** Ends the link between this person's Apple account and Nadrah. */
+export async function unlink(token) {
+  await askApple('/auth/revoke', { token, token_type_hint: 'refresh_token' });
 }

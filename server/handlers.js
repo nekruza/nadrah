@@ -1,5 +1,6 @@
 import * as apple from './apple.js';
 import * as accounts from './accounts.js';
+import { decrypt, encrypt, hash, newSecret } from './secrets.js';
 
 const answer = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -18,30 +19,27 @@ async function run(work) {
   }
 }
 
-/** The tests put in their own Apple keys and database. */
-export function handlers({ keys, sql, unlink = apple.unlink } = {}) {
-  const read = async (request) => {
-    const body = await request.json().catch(() => null);
-    return typeof body?.identityToken === 'string' ? body : null;
-  };
-
+/** The tests put in their own Apple keys, Apple answers and database. */
+export function handlers({ keys, sql, tokenFor = apple.tokenFor, unlink = apple.unlink } = {}) {
   return {
     signIn: (request) => run(async () => {
-      const body = await read(request);
-      if (!body) return answer(400, { error: 'bad_request' });
-      await accounts.addAccount(await apple.personFrom(body.identityToken, keys), sql);
-      return answer(200, { ok: true });
+      const { identityToken, authorizationCode } = (await request.json().catch(() => null)) ?? {};
+      if (typeof identityToken !== 'string' || typeof authorizationCode !== 'string') return answer(400, { error: 'bad_request' });
+      const person = await apple.personFrom(identityToken, keys);
+      const appleToken = await tokenFor(authorizationCode, person);
+      const secret = newSecret();
+      await accounts.signIn(person, encrypt(appleToken), hash(secret), sql);
+      return answer(200, { session: secret });
     }),
 
     remove: (request) => run(async () => {
-      const body = await read(request);
-      if (!body || typeof body.authorizationCode !== 'string') return answer(400, { error: 'bad_request' });
-      const person = await apple.personFrom(body.identityToken, keys);
+      const secret = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
       // The account goes first: a problem at Apple must never keep someone's account here.
-      await accounts.deleteAccount(person, sql);
+      const account = secret && await accounts.deleteAccount(hash(secret), sql);
+      if (!account) return answer(401, { error: 'not_signed_in' });
       let unlinked = true;
       try {
-        await unlink(body.authorizationCode, person);
+        await unlink(decrypt(account.apple_token));
       } catch (error) {
         log(error);
         unlinked = false;
